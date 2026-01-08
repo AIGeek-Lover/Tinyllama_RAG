@@ -1,239 +1,343 @@
-# Full Stack FastAPI Template
+# Retrieval Augmented Generation (RAG)
 
-<a href="https://github.com/fastapi/full-stack-fastapi-template/actions?query=workflow%3ATest" target="_blank"><img src="https://github.com/fastapi/full-stack-fastapi-template/workflows/Test/badge.svg" alt="Test"></a>
-<a href="https://coverage-badge.samuelcolvin.workers.dev/redirect/fastapi/full-stack-fastapi-template" target="_blank"><img src="https://coverage-badge.samuelcolvin.workers.dev/fastapi/full-stack-fastapi-template.svg" alt="Coverage"></a>
+Several companies and government agencies are increasingly trying to incorporate tools that can **retrieve, summarize, and understand large collections of documents** with ease. For example, an individual might be interested in learning about a specific section of a long document, and an intelligent system should be able to quickly find and explain that information.
 
-## Technology Stack and Features
+One such approach is **Retrieval Augmented Generation (RAG)**.
 
-- ⚡ [**FastAPI**](https://fastapi.tiangolo.com) for the Python backend API.
-    - 🧰 [SQLModel](https://sqlmodel.tiangolo.com) for the Python SQL database interactions (ORM).
-    - 🔍 [Pydantic](https://docs.pydantic.dev), used by FastAPI, for the data validation and settings management.
-    - 💾 [PostgreSQL](https://www.postgresql.org) as the SQL database.
-- 🚀 [React](https://react.dev) for the frontend.
-    - 💃 Using TypeScript, hooks, Vite, and other parts of a modern frontend stack.
-    - 🎨 [Chakra UI](https://chakra-ui.com) for the frontend components.
-    - 🤖 An automatically generated frontend client.
-    - 🧪 [Playwright](https://playwright.dev) for End-to-End testing.
-    - 🦇 Dark mode support.
-- 🐋 [Docker Compose](https://www.docker.com) for development and production.
-- 🔒 Secure password hashing by default.
-- 🔑 JWT (JSON Web Token) authentication.
-- 📫 Email based password recovery.
-- ✅ Tests with [Pytest](https://pytest.org).
-- 📞 [Traefik](https://traefik.io) as a reverse proxy / load balancer.
-- 🚢 Deployment instructions using Docker Compose, including how to set up a frontend Traefik proxy to handle automatic HTTPS certificates.
-- 🏭 CI (continuous integration) and CD (continuous deployment) based on GitHub Actions.
+## What is RAG?
 
-### Dashboard Login
+RAG is a framework that connects **Large Language Models (LLMs)** with **external knowledge sources**, such as document repositories or databases. Instead of relying only on the model’s internal knowledge, RAG allows the system to retrieve relevant information from specified documents and use it to generate accurate and context-aware responses.
 
-[![API docs](img/login.png)](https://github.com/fastapi/full-stack-fastapi-template)
 
-### Dashboard - Admin
 
-[![API docs](img/dashboard.png)](https://github.com/fastapi/full-stack-fastapi-template)
 
-### Dashboard - Create User
+## How RAG Works
 
-[![API docs](img/dashboard-create.png)](https://github.com/fastapi/full-stack-fastapi-template)
+The working principle of RAG can be broken down into the following steps:
 
-### Dashboard - Items
+1. **Document Chunking**
+   Large documents are split into smaller chunks (for example, paragraphs or fixed-size text blocks).
 
-[![API docs](img/dashboard-items.png)](https://github.com/fastapi/full-stack-fastapi-template)
+2. **Embedding Generation**
+   Each chunk is converted into a numerical representation called an **embedding** using an **embedding model**. These embeddings capture the semantic meaning of the text.
 
-### Dashboard - User Settings
+3. **Vector Storage**
+   The embeddings are stored in a **vector database**, which allows efficient similarity search.
 
-[![API docs](img/dashboard-user-settings.png)](https://github.com/fastapi/full-stack-fastapi-template)
+4. **Query Encoding**
+   When a user submits a query, the **same embedding model** converts the query into an embedding.
 
-### Dashboard - Dark Mode
+5. **Similarity Search**
+   The vector database compares the query embedding with stored document embeddings and retrieves the most relevant chunks.
 
-[![API docs](img/dashboard-dark.png)](https://github.com/fastapi/full-stack-fastapi-template)
+6. **LLM Response Generation**
+   The retrieved text is passed to the LLM, which interprets it and generates a meaningful, natural-language response for the user.
 
-### Interactive API Documentation
 
-[![API docs](img/docs.png)](https://github.com/fastapi/full-stack-fastapi-template)
+![Flowchart of a RAG system](/image.png)
 
-## How To Use It
+---
 
-You can **just fork or clone** this repository and use it as is.
+## Example: How an Embedding Model Works
 
-✨ It just works. ✨
+**Original Text:**
 
-### How to Use a Private Repository
+> "The capital of France is Paris."
 
-If you want to have a private repository, GitHub won't allow you to simply fork it as it doesn't allow changing the visibility of forks.
+**Embedding Model Output (simplified):**
 
-But you can do the following:
+> `[0.12, -0.45, 0.88, ...]`
 
-- Create a new GitHub repo, for example `my-full-stack`.
-- Clone this repository manually, set the name with the name of the project you want to use, for example `my-full-stack`:
+**User Query:**
 
-```bash
-git clone git@github.com:fastapi/full-stack-fastapi-template.git my-full-stack
+> "What is the capital of France?"
+
+**Query Embedding:**
+
+> `[0.11, -0.47, 0.90, ...]`
+
+Since both embeddings are semantically similar, the vector database retrieves the original text even though the wording is different.
+
+---
+
+## Why Do We Need an LLM?
+
+At this stage, the embedding model only helps **retrieve relevant text**. It does not explain, summarize, or reason about the content.
+
+If a user wants to:
+
+* Understand the meaning of the retrieved text
+* Ask follow-up questions
+* Have a conversational interaction
+
+The system needs an **LLM** to interpret the retrieved information and convert it into a meaningful response.
+
+### Example
+
+**Retrieved Text:**
+
+> "RAG combines retrieval systems with generative models to improve factual accuracy."
+
+**User Question:**
+
+> "Why does RAG improve accuracy?"
+
+**LLM Response:**
+
+> "RAG improves accuracy because it retrieves verified information from external documents instead of relying only on the model’s memory, reducing hallucinations."
+
+---
+
+## Using APIs vs Open-Source Models in RAG Systems
+
+When building a RAG system, organizations typically use **both an embedding model and an LLM**. There are two common approaches:
+
+### 1. Using APIs (Cloud-Based Models)
+
+Companies can use APIs from providers such as OpenAI.
+
+**Example:**
+
+* OpenAI Embeddings API for vector generation
+* OpenAI GPT models for response generation
+
+**Advantages:**
+
+* High-quality, well-optimized models
+* Easy to integrate
+* Regular updates and improvements
+* Strong ecosystem and documentation
+
+**Disadvantages:**
+
+* Requires internet access
+* Ongoing API costs
+* Data privacy concerns for sensitive documents
+
+---
+
+### 2. Using Open-Source Models (Offline / Self-Hosted)
+
+Organizations can deploy open-source models locally.
+
+**Example:**
+
+* Embeddings: SentenceTransformers (e.g., `all-MiniLM`)
+* LLMs: LLaMA, Mistral, Falcon
+
+**Advantages:**
+
+* Full control over data
+* Can run offline
+* No per-request API cost
+
+**Disadvantages:**
+
+* Setup and maintenance complexity
+* Hardware requirements (GPUs)
+* Fewer mature tools compared to API-based ecosystems
+
+---
+
+## Tooling Comparison
+
+API-based solutions usually offer **more polished and production-ready tools**, including managed vector databases, monitoring, and scaling support.
+
+Open-source solutions, while powerful, often require:
+
+* More manual configuration
+* Custom pipelines
+* Deeper ML and infrastructure expertise
+
+As a result, APIs are often preferred for rapid development, while open-source models are chosen when **data control, cost, or offline usage** is critical.
+
+---
+
+## How to Run This Program
+
+This section explains how to set up and run both the **backend** and **frontend** of the project.
+
+---
+
+## Backend Setup
+
+### 1. Install `uv`
+
+`uv` is a fast Python package manager and virtual environment tool.
+
+**Windows (PowerShell):**
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-- Enter into the new directory:
+**macOS / Linux:**
 
 ```bash
-cd my-full-stack
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-- Set the new origin to your new repository, copy it from the GitHub interface, for example:
+Verify installation:
 
 ```bash
-git remote set-url origin git@github.com:octocat/my-full-stack.git
+uv --version
 ```
 
-- Add this repo as another "remote" to allow you to get updates later:
+---
+
+### 2. Navigate to the Backend Directory
 
 ```bash
-git remote add upstream git@github.com:fastapi/full-stack-fastapi-template.git
+cd backendllm
 ```
 
-- Push the code to your new repository:
+---
+
+### 3. Create a Virtual Environment
 
 ```bash
-git push -u origin master
+uv venv
 ```
 
-### Update From the Original Template
+This will create a `.venv` directory inside the backend folder.
 
-After cloning the repository, and after doing changes, you might want to get the latest changes from this original template.
+---
 
-- Make sure you added the original repository as a remote, you can check it with:
+### 4. Activate the Virtual Environment
+
+**macOS / Linux:**
 
 ```bash
-git remote -v
-
-origin    git@github.com:octocat/my-full-stack.git (fetch)
-origin    git@github.com:octocat/my-full-stack.git (push)
-upstream    git@github.com:fastapi/full-stack-fastapi-template.git (fetch)
-upstream    git@github.com:fastapi/full-stack-fastapi-template.git (push)
+source .venv/bin/activate
 ```
 
-- Pull the latest changes without merging:
+**Windows (PowerShell):**
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+---
+
+### 5. Install Dependencies
+
+Install all required dependencies listed in `pyproject.toml`:
 
 ```bash
-git pull --no-commit upstream master
+uv sync
 ```
 
-This will download the latest changes from this template without committing them, that way you can check everything is right before committing.
+---
 
-- If there are conflicts, solve them in your editor.
+### 6. Database Setup
 
-- Once you are done, commit the changes:
+This project uses **two databases**:
+
+1. **MongoDB**
+
+   * Stores user prompts and LLM responses
+
+2. **Vector Database (Qdrant)**
+
+   * Stores vector embeddings for document retrieval
+
+#### a) Create the Local Vector Database
+
+Run the CRUD script to initialize the Qdrant vector database:
 
 ```bash
-git merge --continue
+python crud.py
 ```
 
-### Configure
+This will create a local Qdrant collection used by the RAG system.
 
-You can then update configs in the `.env` files to customize your configurations.
+#### b) Convert Documents to Vectors
 
-Before deploying it, make sure you change at least the values for:
-
-- `SECRET_KEY`
-- `FIRST_SUPERUSER_PASSWORD`
-- `POSTGRES_PASSWORD`
-
-You can (and should) pass these as environment variables from secrets.
-
-Read the [deployment.md](./deployment.md) docs for more details.
-
-### Generate Secret Keys
-
-Some environment variables in the `.env` file have a default value of `changethis`.
-
-You have to change them with a secret key, to generate secret keys you can run the following command:
+Use the vector conversion script to embed documents:
 
 ```bash
-python -c "import secrets; print(secrets.token_urlsafe(32))"
+python vectorconvert.py --file_path "/path/to/your/document.pdf"
 ```
 
-Copy the content and use that as password / secret key. And run that again to generate another secure key.
+**Notes:**
 
-## How To Use It - Alternative With Copier
+* PDF format is recommended
+* The generated vectors will be stored locally in Qdrant
 
-This repository also supports generating a new project using [Copier](https://copier.readthedocs.io).
+---
 
-It will copy all the files, ask you configuration questions, and update the `.env` files with your answers.
+### 7. Run the Backend Server
 
-### Install Copier
-
-You can install Copier with:
+Start the FastAPI backend:
 
 ```bash
-pip install copier
+uvicorn main:app
 ```
 
-Or better, if you have [`pipx`](https://pipx.pypa.io/), you can run it with:
+The backend should now be running at:
+
+```
+http://127.0.0.1:8000
+```
+
+---
+
+## Frontend Setup
+
+The frontend is built using **Vite + React**.
+
+### 1. Install Vite + React
+
+If not already installed:
 
 ```bash
-pipx install copier
+npm create vite@latest
 ```
 
-**Note**: If you have `pipx`, installing copier is optional, you could run it directly.
+Follow the prompts and select **React**.
 
-### Generate a Project With Copier
+---
 
-Decide a name for your new project's directory, you will use it below. For example, `my-awesome-project`.
+### 2. Navigate to the Frontend Directory
 
-Go to the directory that will be the parent of your project, and run the command with your project's name:
+Open a new terminal window:
 
 ```bash
-copier copy https://github.com/fastapi/full-stack-fastapi-template my-awesome-project --trust
+cd frontendllm
 ```
 
-If you have `pipx` and you didn't install `copier`, you can run it directly:
+---
+
+### 3. Install Dependencies
 
 ```bash
-pipx run copier copy https://github.com/fastapi/full-stack-fastapi-template my-awesome-project --trust
+npm install
 ```
 
-**Note** the `--trust` option is necessary to be able to execute a [post-creation script](https://github.com/fastapi/full-stack-fastapi-template/blob/master/.copier/update_dotenv.py) that updates your `.env` files.
+---
 
-### Input Variables
+### 4. Run the Frontend
 
-Copier will ask you for some data, you might want to have at hand before generating the project.
+```bash
+npm run dev
+```
 
-But don't worry, you can just update any of that in the `.env` files afterwards.
+The frontend will be available at:
 
-The input variables, with their default values (some auto generated) are:
+```
+http://localhost:5173
+```
 
-- `project_name`: (default: `"FastAPI Project"`) The name of the project, shown to API users (in .env).
-- `stack_name`: (default: `"fastapi-project"`) The name of the stack used for Docker Compose labels and project name (no spaces, no periods) (in .env).
-- `secret_key`: (default: `"changethis"`) The secret key for the project, used for security, stored in .env, you can generate one with the method above.
-- `first_superuser`: (default: `"admin@example.com"`) The email of the first superuser (in .env).
-- `first_superuser_password`: (default: `"changethis"`) The password of the first superuser (in .env).
-- `smtp_host`: (default: "") The SMTP server host to send emails, you can set it later in .env.
-- `smtp_user`: (default: "") The SMTP server user to send emails, you can set it later in .env.
-- `smtp_password`: (default: "") The SMTP server password to send emails, you can set it later in .env.
-- `emails_from_email`: (default: `"info@example.com"`) The email account to send emails from, you can set it later in .env.
-- `postgres_password`: (default: `"changethis"`) The password for the PostgreSQL database, stored in .env, you can generate one with the method above.
-- `sentry_dsn`: (default: "") The DSN for Sentry, if you are using it, you can set it later in .env.
+---
 
-## Backend Development
+## Final Notes
 
-Backend docs: [backend/README.md](./backend/README.md).
+* Ensure MongoDB is running before starting the backend ( you can skip this part)
+* Backend and frontend must run in **separate terminals**
+* Update environment variables (API keys, DB URLs) as needed
 
-## Frontend Development
+---
 
-Frontend docs: [frontend/README.md](./frontend/README.md).
+## Conclusion
 
-## Deployment
-
-Deployment docs: [deployment.md](./deployment.md).
-
-## Development
-
-General development docs: [development.md](./development.md).
-
-This includes using Docker Compose, custom local domains, `.env` configurations, etc.
-
-## Release Notes
-
-Check the file [release-notes.md](./release-notes.md).
-
-## License
-
-The Full Stack FastAPI Template is licensed under the terms of the MIT license.
+With both backend and frontend running, the RAG system is ready to retrieve documents, generate embeddings, and provide meaningful, conversational responses using LLMs.
