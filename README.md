@@ -218,7 +218,7 @@ source .venv/bin/activate
 ```
 
 ---
-
+Remember to add the venv's python into VS code python interpreter
 ### 5. Install Dependencies
 
 Install all required dependencies listed in `pyproject.toml`:
@@ -256,7 +256,7 @@ This will create a local Qdrant collection used by the RAG system.
 Use the vector conversion script to embed documents:
 
 ```bash
-python vectorconvert.py --file_path "/path/to/your/document.pdf"
+python Vectorconverter.py --file_path "/path/to/your/document.pdf"
 ```
 
 **Notes:**

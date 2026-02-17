@@ -44,58 +44,116 @@ embedding_lock = threading.Lock()
 # ==========================
 # MongoDB setup
 # ==========================
-mongo_client = MongoClient("mongodb+srv://steveorange_db_user:0WoXmrEdZYWDrBdv@to.smk9nsv.mongodb.net/?appName=to")
+
+mongo_uri = os.getenv("MONGO_URI")
+mongo_client = MongoClient(mongo_uri)
+
 db = mongo_client["miniproject"]
 chat_collection = db["chat"]
 
+
+
+SYSTEM_PROMPT = """
+    You are a helpful assistant.
+
+    Answer the user's question using ONLY the provided context.
+
+    Rules:
+      - Provide ONLY one final answer.
+      - Do NOT generate additional questions.
+      - Do NOT continue a Q&A conversation.
+      - Be concise and clear.
+      - If the answer is not in the context, say "I don't know".
+    """
+    # Step 2: Prepare LLM input using chat structure
+messages = [
+    {"role": "system", "content": SYSTEM_PROMPT},
+    {"role": "user", "content": "<CONTEXT>\n{context}\n</CONTEXT>\n\nQuestion:\n{question}\n\nFinal Answer:"}
+   
+  ]
 # ==========================
 # Request model
 # ==========================
 class PromptRequest(BaseModel):
     prompt: str
 
-
-# ==========================
-# Generate endpoint
-# ==========================
 @app.post("/generate")
 async def generate(request: PromptRequest):
+
     prompt = request.prompt
     logger.info(f"Received prompt: {prompt}")
 
-    # Step 1: Retrieve relevant chunks (async-safe)
-    retrieved_chunks = await asyncio.to_thread(retrieve_relevant_chunks, prompt)
+    # ==========================
+    # Step 1: Retrieve Context
+    # ==========================
+    retrieved_chunks = await asyncio.to_thread(
+        retrieve_relevant_chunks, prompt
+    )
+
     context_text = "\n".join(retrieved_chunks)
     logger.info(f"Context text:\n{context_text}")
 
-    # Step 2: Prepare LLM input using chat structure
+    # ==========================
+    # Step 2: Build Messages (TinyLlama Chat Format)
+    # ==========================
     messages = [
-        {"role": "system", "content": f"Use the following context to answer:\n{context_text}\n\nQuestion: {prompt}. If user's question is not related to the context, provide an answer that is not related to the context."},
-        
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {
+            "role": "user",
+            "content": f"""
+Context:
+<CONTEXT>
+{context_text}
+</CONTEXT>
+
+Question:
+{prompt}
+
+Final Answer:
+"""
+        }
     ]
 
-    # Some tokenizers (like TinyLlama) have helper methods; otherwise manually concatenate
-    # We'll prepare input manually for generality:
-    input_text = "\n".join([f"{m['role'].upper()}: {m['content']}" for m in messages])
-    inputs = tokenizer(input_text, return_tensors="pt").to(device)
+    # ==========================
+    # Step 3: Apply Chat Template
+    # ==========================
+    input_ids = tokenizer.apply_chat_template(
+        messages,
+        return_tensors="pt",
+        add_generation_prompt=True
+    ).to(device)
 
-    # Step 3: Generate response asynchronously
+    # ==========================
+    # Step 4: Generate Response
+    # ==========================
     outputs = await asyncio.to_thread(
         model.generate,
-        **inputs,
-        max_new_tokens=250,
-        do_sample=True,
-        temperature=0.1
+        input_ids=input_ids,
+        max_new_tokens=256,
+        do_sample=False   # TinyLlama RAG works better deterministic
     )
 
-    # Step 4: Decode only newly generated tokens
-    response = tokenizer.decode(outputs[0][inputs["input_ids"].shape[-1]:], skip_special_tokens=True)
+    # ==========================
+    # Step 5: Decode Only New Tokens
+    # ==========================
+    response = tokenizer.decode(
+        outputs[0][input_ids.shape[-1]:],
+        skip_special_tokens=True
+    ).strip()
+
     logger.info(f"Generated response: {response}")
-    try :
-        await asyncio.to_thread(chat_collection.insert_one, {"prompt": prompt, "response": response})
+
+    # ==========================
+    # Step 6: Save To MongoDB
+    # ==========================
+    try:
+        await asyncio.to_thread(
+            chat_collection.insert_one,
+            {"prompt": prompt, "response": response}
+        )
         logger.info("Saved prompt and response to MongoDB")
-    except :
-        logger.error("Could not save to MongoDB")
-        pass
-    # Step 6: Return response
+
+    except Exception as e:
+        logger.error(f"MongoDB save failed: {e}")
+
     return {"response": response}

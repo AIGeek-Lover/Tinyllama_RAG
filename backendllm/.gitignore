@@ -2,3 +2,4 @@
 model_cache/
 .venv/
 qdrant_db/
+.env
